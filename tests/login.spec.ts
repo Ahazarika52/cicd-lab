@@ -19,3 +19,4 @@ test.describe('login', () => {
     await expect(page.getByRole('button', { name: /Cart \(\d+\)/ })).not.toHaveText('Cart (0)');
   });
 });
+//changes
