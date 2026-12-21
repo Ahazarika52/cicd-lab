@@ -1,0 +1,18 @@
+# BUG HUNT 1. Symptom: the run never starts; Actions shows "Invalid workflow file".
+name: Bug 1
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium

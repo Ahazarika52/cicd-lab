@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><title>Demo Shop - Login</title></head><body>
+<h1>Demo Shop</h1>
+<form id="f">
+<label>Email <input id="email" type="email"></label>
+<label>Password <input id="pw" type="password"></label>
+<button type="submit">Sign in</button>
+</form>
+<p id="msg" role="status"></p>
+<script>
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const em = document.getElementById('email').value, pw = document.getElementById('pw').value;
+  if (pw === 'secret123') { location.href = 'dashboard.html?user=' + encodeURIComponent(em); }
+  else document.getElementById('msg').textContent = 'Wrong password';
+});
+</script></body></html>

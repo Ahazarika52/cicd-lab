@@ -1,0 +1,17 @@
+{
+  "name": "cicd-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hands-on CI/CD lab: Playwright tests + progressive GitHub Actions pipelines",
+  "scripts": {
+    "serve": "http-server site -p 8080 -s",
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:smoke": "playwright test --grep @smoke",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "http-server": "14.1.1"
+  }
+}

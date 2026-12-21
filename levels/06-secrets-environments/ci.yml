@@ -1,0 +1,52 @@
+# LEVEL 6: secrets, variables and environments.
+# Before pushing: Settings > Secrets and variables > Actions >
+#   Secrets tab:   TEST_PASSWORD = secret123
+#   Variables tab: TEST_EMAIL    = arup@test.com
+# Settings > Environments > New environment "staging" (optionally add required reviewers).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Environment-level secrets override repo-level ones with the same name,
+    # and protection rules (approvals, branch limits) apply to this job.
+    environment: staging
+    env:
+      REQUIRE_SECRETS: '1'                         # tests throw if TEST_PASSWORD is missing
+      TEST_EMAIL: ${{ vars.TEST_EMAIL }}           # vars = non-secret config, visible in logs
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}  # secrets = masked as *** in logs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      # Proves masking works: GitHub prints *** instead of the value.
+      - name: Show that secrets are masked
+        run: echo "Password is $TEST_PASSWORD"
+
+      - run: npx playwright test --project=chromium
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

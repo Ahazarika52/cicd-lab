@@ -1,0 +1,86 @@
+# LEVEL 8: quality gates. Smoke first (fast feedback), then full regression,
+# plus a flaky-test hunter. Then make the "gate" job a REQUIRED check in branch protection.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium --grep @smoke
+
+  regression:
+    needs: smoke                      # only spend minutes on the full suite if smoke is green
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      # Retries hide flakiness. --fail-on-flaky-tests turns "passed on retry" into a failure.
+      - run: npx playwright test --fail-on-flaky-tests
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  # Runs the deliberately flaky test 20 times. Informational only: it must not block merges.
+  flaky-hunter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    env:
+      RUN_FLAKY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium --grep @flaky --repeat-each=20 --retries=0
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: flaky-report
+          path: playwright-report/
+          retention-days: 7
+
+  # One stable job name to mark as "required" in branch protection,
+  # so you can add/rename other jobs without editing the protection rule.
+  gate:
+    needs: [smoke, regression]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: All required jobs passed?
+        run: |
+          echo "smoke=${{ needs.smoke.result }} regression=${{ needs.regression.result }}"
+          [ "${{ needs.smoke.result }}" = "success" ] && [ "${{ needs.regression.result }}" = "success" ]

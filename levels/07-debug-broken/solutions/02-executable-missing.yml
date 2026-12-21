@@ -1,0 +1,19 @@
+# FIX: npm ci installs the Playwright LIBRARY, not the browsers.
+# The runner is a fresh VM, so browsers (and their Linux libs) must be installed every run.
+name: Bug 2
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium

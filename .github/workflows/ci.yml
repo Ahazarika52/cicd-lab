@@ -1,0 +1,36 @@
+# LEVEL 1: your first pipeline.
+# Copy to .github/workflows/ci.yml, commit, push. Watch the Actions tab.
+name: CI
+
+# WHEN does it run? On every push to main and on every pull request targeting main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# WHAT runs? One job, on a fresh Ubuntu virtual machine (a "runner").
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15          # never let a hung job burn 6 hours of minutes
+    steps:
+      # 1. Get the code onto the runner. The VM starts EMPTY.
+      - uses: actions/checkout@v7
+
+      # 2. Install Node.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # 3. Install exact dependency versions from package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Download the browser binary AND its Linux system libraries
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # 5. Run the tests. A non-zero exit code fails the step, the job and the run.
+      - name: Run Playwright tests
+        run: npx playwright test --project=chromium

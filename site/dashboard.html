@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><title>Dashboard</title></head><body>
+<h1>Welcome back</h1><p id="who"></p>
+<button id="cart">Cart (0)</button>
+<script>
+document.getElementById('who').textContent = 'Signed in as ' + new URLSearchParams(location.search).get('user');
+fetch('/api/orders').then(r => r.json()).then(d => document.getElementById('cart').textContent = 'Cart (' + d.count + ')')
+  .catch(err => console.error('Orders API failed:', err.message));
+</script></body></html>

@@ -1,0 +1,24 @@
+# BUG HUNT 4. Symptom: when tests PASS you get a report artifact.
+# When tests FAIL (the time you need it most) there is no artifact at all.
+# To reproduce: break a test (e.g. change 'Wrong password' to 'Bad password' in login.spec.ts).
+name: Bug 4
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium
+      - uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/

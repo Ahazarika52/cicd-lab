@@ -1,0 +1,24 @@
+# FIX: every step has an implicit `if: success()`. After the test step fails, later steps are skipped.
+# Use `if: ${{ !cancelled() }}` (or `always()`) on steps that collect evidence.
+name: Bug 4
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/

@@ -1,0 +1,22 @@
+# FIX 1: a server is a long-running process; as a foreground step it never exits, so the next step never starts.
+#        Let Playwright's `webServer` config start/stop it (already in playwright.config.ts), or background it:
+#        `npx http-server site -p 8080 &` followed by `npx wait-on http://localhost:8080`.
+# FIX 2: always set timeout-minutes on jobs so a hang costs minutes, not hours.
+name: Bug 7
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium

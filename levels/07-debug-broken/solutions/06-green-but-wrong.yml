@@ -1,0 +1,24 @@
+# FIX: --shard=x/3 splits the suite into 3 parts, but the matrix only launches shards 1 and 2.
+# Shard 3's tests silently never run. Keep the matrix and the total in sync, ideally from one source.
+name: Bug 6
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3]
+        shardTotal: [3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}

@@ -1,0 +1,21 @@
+# BUG HUNT 7. Symptom: the "Start server" step never finishes. The job runs until GitHub kills it
+# (default 360 minutes!). Two problems: why does it hang, and why did nobody stop it sooner?
+name: Bug 7
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start server
+        run: npx http-server site -p 8080
+      - run: npx playwright test --project=chromium

@@ -1,0 +1,61 @@
+// LEVEL 9b: the same pipeline in Jenkins (declarative syntax), for comparison.
+// GitHub Actions term  ->  Jenkins term
+//   workflow           ->  Pipeline (Jenkinsfile)
+//   job / runs-on      ->  stage / agent
+//   step               ->  step (sh '...')
+//   if: always()       ->  post { always { ... } }
+//   secrets.X          ->  credentials('x') inside environment {}
+//   schedule cron      ->  triggers { cron('H 3 * * *') }
+//   artifact upload    ->  archiveArtifacts / publishHTML
+pipeline {
+    agent {
+        docker {
+            image 'mcr.microsoft.com/playwright:v1.66.1-noble'
+            args '--ipc=host'
+        }
+    }
+
+    options {
+        timeout(time: 15, unit: 'MINUTES')
+        disableConcurrentBuilds(abortPrevious: true)
+    }
+
+    triggers {
+        cron('H 3 * * *')   // nightly; H spreads load across the hour
+    }
+
+    environment {
+        CI = 'true'
+        TEST_PASSWORD = credentials('test-password')   // a "Secret text" credential with id test-password
+    }
+
+    stages {
+        stage('Install') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+        stage('Smoke') {
+            steps {
+                sh 'npx playwright test --project=chromium --grep @smoke'
+            }
+        }
+        stage('Regression') {
+            parallel {
+                stage('chromium') { steps { sh 'npx playwright test --project=chromium' } }
+                stage('firefox')  { steps { sh 'npx playwright test --project=firefox' } }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'playwright-report/**, test-results/**', allowEmptyArchive: true
+            // With the "HTML Publisher" plugin installed:
+            // publishHTML(target: [reportDir: 'playwright-report', reportFiles: 'index.html', reportName: 'Playwright'])
+        }
+        failure {
+            echo 'Tests failed: open the archived playwright-report'
+        }
+    }
+}

@@ -1,0 +1,22 @@
+# FIX: the branch filter says master, but the repo's default branch is main.
+# Other "never runs" causes: file not under .github/workflows/, wrong extension (.yaml/.yml both ok, .txt not),
+# paths: filter excluding your change, or Actions disabled in Settings.
+name: Bug 3
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium

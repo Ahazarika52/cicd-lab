@@ -1,0 +1,33 @@
+# LEVEL 9a: run the job INSIDE the official Playwright Docker image.
+# Browsers + system libs are pre-installed, so no `playwright install` step, and
+# every run (and your laptop, via docker run) uses the identical environment.
+# The image tag MUST match the @playwright/test version in package.json.
+name: CI (Docker)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v7
+      # Node.js is already in the image, so no setup-node step.
+      - run: npm ci
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-docker
+          path: playwright-report/
+          retention-days: 14
