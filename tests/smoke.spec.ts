@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('login page loads @smoke', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle(/Demo Shop/);
+  await expect(page).toHaveTitle(/Demo Shop new/);
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
