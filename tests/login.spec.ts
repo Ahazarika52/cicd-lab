@@ -7,7 +7,7 @@ test.describe('login', () => {
     await page.getByRole('textbox', { name: 'Email' }).fill(email);
     await page.getByRole('textbox', { name: 'Password' }).fill('wrong');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('status')).toHaveText('Wrong password');
+    await expect(page.getByRole('status')).toHaveText('Bad Password');
   });
 
   test('login shows the cart count @regression', async ({ page }) => {
